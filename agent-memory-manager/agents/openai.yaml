@@ -1,0 +1,4 @@
+interface:
+  display_name: "记忆管家"
+  short_description: "把指定对话的工作要求整理成可确认、可备份和迁移的岗位手册"
+  default_prompt: "请用 $agent-memory-manager 整理本次对话中的长期工作要求，先让我核对草稿。"
