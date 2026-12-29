@@ -1,0 +1,19 @@
+# Never include working data, logs or exports.
+**/memory.json
+**/mirror.json
+**/writing.lock
+**/versions/
+**/AMM-backup/
+**/AMM-*.json
+**/*.jsonl
+**/*.sqlite*
+**/*.log
+**/*.tmp
+**/*.zip
+**/.env*
+**/.codex/
+**/.agents/
+**/node_modules/
+**/AppData/
+**/Thumbs.db
+**/.DS_Store

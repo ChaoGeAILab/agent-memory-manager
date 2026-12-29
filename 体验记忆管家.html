@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>记忆管家 · Agent Memory Manager</title>
+<style>:root{color-scheme:dark;--bg:#101313;--sheet:#191d1e;--line:#303636;--ink:#f3f6f5;--dim:#abb4b2;--lime:#c6fa62;--orange:#ffc58e}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0;font:15px/1.62 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;overflow-wrap:anywhere}
+.wrap{width:min(1120px,92%);margin:auto}
+header{background:#151819;border-bottom:1px solid var(--line)}
+.bar,.brand,nav,#mode,.row,footer,.actions,.filters,.stat{display:flex;align-items:center;gap:12px}
+.bar{min-height:74px;justify-content:space-between}
+.brand{font-size:21px;font-weight:750;letter-spacing:.3px;white-space:nowrap}
+.brand svg,em,.selected,.lime{color:var(--lime);font-style:normal}
+nav{gap:26px}
+button,input,select,textarea{font:inherit;border:1px solid #414848;background:#222728;border-radius:9px;color:var(--ink);padding:9px 15px;min-width:0}
+button,select{cursor:pointer}
+button{line-height:1.45;font-size:14px;font-weight:550;transition:background .16s,border-color .16s}
+button:hover{background:#333c3c;border-color:#77807e}
+button:focus-visible,select:focus-visible,input:focus,textarea:focus{outline:2px solid var(--lime);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--lime);color:#19210e;border-color:var(--lime);font-weight:700}
+button.primary:hover{background:#dcff96}
+button.plain,nav button,.filters button{color:var(--dim);background:none;border-color:transparent;padding:6px}
+button.plain:hover,nav button:hover,.filters button:hover{color:white}
+nav button{position:relative;line-height:60px;font-size:15px}
+nav .selected{color:var(--lime)}
+nav .selected:after{content:"";position:absolute;bottom:0;left:4px;right:4px;height:2px;background:var(--lime)}
+small,.muted,footer,#mode,.hint{font-size:13px;color:var(--dim)}
+.tag,.warn,.dot{font-size:12px;font-weight:550;color:var(--lime);background:#293425;padding:3px 9px;border-radius:6px;display:inline-block}
+.warn{color:var(--orange);background:#3a2d22}
+.dot{background:none;padding:0}
+.dot:before{content:"";display:inline-block;vertical-align:2px;width:6px;height:6px;background:currentColor;box-shadow:0 0 10px #bbf84f88;border-radius:50%;margin-right:7px}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;margin:28px 0 22px;background:linear-gradient(113deg,#202626 5%,#1c2523 46%,#16201e 100%);border:1px solid #36413d;padding:27px 32px;min-height:196px}
+.art{height:100%;width:50%;position:absolute;right:0;top:0;z-index:-1}
+h1,h2,h3,p{margin:0}
+h1{font-size:32px;line-height:1.35;letter-spacing:-.5px;margin:3px 0 7px}
+h2{font-size:21px}
+h3{font-size:16px}
+.hero p{color:#c1cac7;max-width:64%;margin:0 0 21px}
+.hero button{padding:10px 20px}
+.row{justify-content:space-between;flex-wrap:wrap}
+.actions{flex-wrap:wrap;gap:10px}
+.filters{gap:3px;flex-wrap:wrap}
+.filters button{padding:7px 13px}
+.filters button.selected,.activeRole{background:#303c24;color:var(--lime)}
+.filters b{font:13px Consolas,monospace;margin-left:7px}
+.search{display:flex;gap:9px}
+input,select,textarea{background:#141818;width:100%;font-size:14px;padding:9px 12px}
+.search input{width:185px}
+.search select{max-width:142px;width:auto}
+.split{display:grid;grid-template-columns:36% minmax(0,1fr);gap:16px;margin-top:15px;align-items:start}
+.panel,.pane{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:24px;min-width:0}
+.pane{padding:8px;max-height:544px;overflow:auto;scrollbar-width:thin}
+.item{display:block;text-align:left;width:100%;background:none;border:1px solid transparent;padding:15px;border-radius:11px;font-weight:400}
+.item+.item{margin-top:4px}
+.item.picked{border-color:#7b9e4b;background:linear-gradient(100deg,#2a3523,#212921)}
+.item .summary{margin:7px 0;color:#e1e7e4;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.item .row{gap:4px}
+.item strong{font-size:16px}
+.group{margin-top:20px}
+.caption{font-size:13px;color:var(--dim);margin-bottom:6px}
+.quote{border-left:2px solid #5a6566;color:#d9dfde;padding-left:14px;line-height:1.8}
+.rule{background:#222b23;border:1px solid #374630;padding:14px 17px;border-radius:11px;font-size:17px;color:#effcde}
+.old{background:#2b2521;border-color:#4c3a2b;color:#f1e3d8;font-size:15px}
+.old .caption{color:var(--orange)}
+.rule:not(.old) .caption{color:var(--lime)}
+.bottom{border-top:1px solid var(--line);margin-top:23px;padding-top:19px}
+.empty{padding:40px 18px;text-align:center;color:var(--dim)}
+.empty h3{color:white;margin-bottom:7px}
+.empty p{margin-bottom:16px}
+footer{justify-content:space-between;font-size:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin:30px auto!important;padding-top:15px}
+footer span:first-child{font:11px Consolas,monospace;letter-spacing:1px}
+dialog{border-radius:18px;border:1px solid #404848;background:var(--sheet);padding:25px;width:min(560px,94vw);color:inherit;max-height:90vh}
+dialog::backdrop{background:#060a0bd9}
+label{display:block;margin-top:14px;font-size:14px;color:#c7d1cc}
+label input,label textarea,label select{margin-top:6px}
+textarea{resize:vertical;min-height:116px;line-height:1.7}
+.hint{margin:9px 0}
+.error{color:var(--orange);margin:9px 0}
+#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#e3f5c4;color:#21311e;box-shadow:0 6px 40px #0007;max-width:90vw;width:max-content;border-radius:12px;padding:13px 20px;font-weight:600;z-index:99}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.cards p{color:var(--dim);margin:9px 0 15px}
+.listrow{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.listrow p{margin-top:7px;color:#e1e8e4}
+.book{max-height:420px;overflow:auto;padding-right:5px}
+code{font:13px/1.7 Consolas,monospace;white-space:pre-wrap;color:#d5e5cb}
+@media(max-width:840px){
+.bar{flex-wrap:wrap;padding-top:15px;gap:5px}
+nav{order:3;width:100%;justify-content:space-between;gap:4px}
+nav button{line-height:35px}
+.hero{padding:20px;min-height:0;margin:16px 0}
+.hero p{max-width:72%;font-size:14px}
+.art{right:-10%;opacity:.72}
+h1{font-size:26px}
+.panel{padding:18px}
+.split,.cards{grid-template-columns:1fr}
+.pane{max-height:225px}
+.search,.search input{flex:1}
+.filters button{padding:6px 9px}
+.brand{font-size:18px;gap:6px}
+.actions{gap:7px}
+#mode{gap:6px}
+}
+@media(max-width:480px){.art{right:-19%;width:68%;opacity:.48}.hero p{max-width:86%}.hero button{padding:9px 12px}.panel{padding:15px}.filters b{margin-left:4px}.bar .plain{padding:5px}.brand svg{width:28px}button{padding:9px 11px}}
+.simple{width:min(810px,100%);margin:clamp(20px,5vh,56px) auto 0}
+.focus{background:var(--sheet);border:1px solid #39413e;border-radius:20px;overflow:hidden;box-shadow:0 24px 68px #0002}
+.intro{position:relative;isolation:isolate;background:linear-gradient(109deg,#202823,#19201f);border-bottom:1px solid var(--line);padding:28px 34px}
+.intro .art{width:42%;right:-1%}
+.intro h1{font-size:clamp(24px,3.2vw,31px);max-width:75%;line-height:1.4}
+.intro p{color:#c2ccc6;max-width:73%}
+.question{padding:26px 34px 20px}
+.words p{font-size:18px;line-height:1.75;margin:8px 0 0;color:#f3f6f5}
+.words small,.remember small{font-size:14px}
+.compare{display:grid;margin:22px 0 24px;gap:14px}
+.compare.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.remember{background:#222728;border:1px solid #373d3e;padding:16px 20px;border-radius:12px;font-size:17px;font-weight:600}
+.remember small{display:block;margin-bottom:6px;font-weight:400}
+.remember.yes{background:#252f20;border-color:#485d31}
+.remember.yes small{color:var(--lime)}
+.choose button,.finish button{font-size:15px;padding:11px 20px}
+.choose button.plain{padding:8px}
+.guideFoot,.finish{border-top:1px solid var(--line);margin-top:20px;padding-top:15px}
+.guideFoot button{padding:2px 0;font-size:13px}
+.extras{margin:12px 2px 0;gap:4px}
+.extras .actions{gap:6px}
+.extras button.plain{font-size:13px}
+.nextUse{margin-top:22px}
+.nextUse p{color:var(--dim);margin:6px 0 12px}
+.prompt{display:flex;align-items:center;gap:14px;padding:13px 16px;background:#121617;border-radius:10px}
+.prompt span{flex:1;font-size:14px}
+.first{margin:0;font-size:17px}
+.first textarea{font-size:16px;min-height:100px}
+@media(max-width:840px){.intro .art{right:-3%}.intro,.question{padding:22px}.simple{margin-top:22px}}
+@media(max-width:610px){
+.intro .art{display:none}.intro h1,.intro p{max-width:none}.intro,.question{padding:17px}
+.intro p{font-size:14px}.intro h1{font-size:22px}
+.words p,.remember{font-size:16px}
+.compare.pair{grid-template-columns:1fr}
+.compare{gap:9px;margin:14px 0}.remember{padding:11px 14px}
+.remember small{margin-bottom:2px;font-size:13px}
+.choose button,.finish button{font-size:14px;padding:10px 12px}
+.guideFoot,.finish{margin-top:14px;gap:5px;padding-top:12px}
+.prompt{display:block}.prompt button{margin-top:10px;display:block}
+.extras .actions{gap:1px}.extras button.plain{padding:5px}
+}
+.twoways{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.twoways button{font-size:16px;padding:12px 5px}
+.guideFoot .actions{gap:18px}
+@media(max-width:610px){.twoways{gap:9px}.twoways button{font-size:14px}}
+.tagline{color:#b3bdb7;font-size:14px;flex:1;margin-left:11px}
+.bar{min-height:66px}
+.modules{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:20px auto 0}
+.modules button{background:#191e1e;line-height:1.45;padding:13px 14px;text-align:left;border:1px solid #343d39;border-radius:12px;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;color:#f0f4ef}
+.modules button.selected{background:#243021;color:var(--lime);border-color:#8baa55}
+.modules button:hover{background:#27322b;border-color:#94ac7c}
+.modules button.selected:after{display:none}
+.modules strong{display:flex;align-items:center;gap:9px;font-size:16px}
+.modules i{font:13px Consolas,monospace;color:#90a297}
+.modules button.selected i{color:var(--lime)}
+.modules small{display:block;color:#bec7c3;font-weight:400;font-size:13px;line-height:1.55}
+.modules button.selected small{color:#dce8d4}
+.simple{margin:20px auto 0}
+.hero{margin-top:20px}
+.extras small{margin-left:6px}
+.filters small{font-size:12px;display:block;font-weight:400;margin-top:4px}
+.roleHint{color:#c4cdc8;font-size:13px;padding:10px 14px 16px}
+.intake{max-width:810px;margin:20px auto 0}
+.transport h2{margin-top:8px}
+@media(max-width:980px){
+.modules{gap:7px}
+.modules button{padding:11px 10px}
+.modules strong{font-size:15px;gap:6px}
+.tagline{font-size:13px}
+}
+@media(max-width:840px){
+.bar{padding:12px 0;min-height:60px}
+.modules{margin:14px auto 0;width:92%;gap:6px;order:initial}
+.modules i{display:none}
+.modules button{padding:10px 8px}
+.tagline{display:none}
+}
+@media(max-width:720px){
+.modules{grid-template-columns:1fr;gap:4px}
+.modules button{padding:8px 10px;display:grid;align-items:center;grid-template-columns:6.2em 1fr;gap:4px;border-radius:8px}
+.modules strong{font-size:14px}
+.modules small{font-size:12px;line-height:1.45}
+.simple,.hero,.intake{margin-top:12px}
+}
+</style>
+</head>
+<body>
+<header><div class="bar wrap">
+<div class="brand"><svg width="34" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M2 11 18 3l16 8-16 8zM2 18l16 8 16-8M2 25l16 8 16-8"/></svg>记忆管家</div>
+<div class="tagline">把你教给 AI 的要求存下来，换个对话也能用。</div><div id="mode"></div></div></header>
+<nav class="wrap modules" id="nav" aria-label="记忆管家的五个功能"></nav>
+<main id="app" class="wrap" aria-live="polite">正在读取本机数据…</main>
+<footer class="wrap"><span>AGENT MEMORY MANAGER　 /　 0.1.3</span><span id="info"></span></footer>
+<dialog id="popup"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>window.AMM_PREVIEW=true;
+'use strict';
+// The preview and the native service use the same state machine.
+const AMM = (() => {
+  const ALL='公共', VERSION='amm/1', BOOK='amm-manual/1';
+  function check(ok, message='格式不正确'){if(!ok)throw Error(message)}
+  function str(s,max=360){
+    check(typeof s==='string' && s.trim().length && s.length<=max && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(s),'请填写单行文本，最多 '+max+' 个字符');
+    return s.trim()
+  }
+  function field(x){
+    check(x && typeof x==='object','无效规则');
+    const scope=str(x.scope,24), topic=str(x.topic,32), text=str(x.text), source=str(x.source||text,600);
+    check(![scope,topic,text,source].some(v=>/(?:sk-[\w-]{15,}|ghp_\w{12,}|-----BEGIN .*KEY|(?:密码|token|secret|api[_ -]?key|cookie|authorization)\s*[:=]\s*\S+)/i.test(v)),'可能包含密钥或登录信息，请先移除');
+    return {scope,topic,text,source}
+  }
+  const fresh=()=>({format:VERSION,rev:0,seq:0,roles:[],items:[]});
+  function validate(s){
+    check(s?.format===VERSION && Array.isArray(s.items) && Array.isArray(s.roles) && Number.isSafeInteger(s.rev) && s.rev>=0 && Number.isSafeInteger(s.seq) && s.seq>=0,'不支持的记忆库版本');
+    const seen=new Set(), active=new Map();
+    for(const r of s.roles)check(str(r,24)===r && r!==ALL && s.roles.indexOf(r)===s.roles.lastIndexOf(r),'岗位列表异常');
+    for(const i of s.items){
+      const v=field(i);
+      check(Object.keys(v).every(k=>i[k]===v[k]) && (i.scope===ALL||s.roles.includes(i.scope)),'岗位或字段异常');
+      check(Number.isSafeInteger(i.id) && i.id>0 && i.id<=s.seq && !seen.has(i.id) && ['pending','active','archived'].includes(i.state) && typeof i.at==='string' && !isNaN(Date.parse(i.at)),'记录损坏');
+      seen.add(i.id);
+      if(i.state==='active'){
+        const scopes=active.get(i.topic)||new Set();
+        check(!scopes.has(i.scope)&&!scopes.has(ALL)&&!(i.scope===ALL&&scopes.size),'有效规则有冲突');
+        scopes.add(i.scope);active.set(i.topic,scopes)
+      }
+    }
+    return s
+  }
+  function conflicts(s,x){
+    return s.items.filter(i=>i.state==='active' && i.topic===x.topic && (x.scope===ALL||i.scope===ALL||i.scope===x.scope))
+  }
+  const manual=(s,scope)=>{
+    check(scope===ALL||s.roles.includes(scope),'没有这个岗位，请先选择已有岗位');
+    return s.items.filter(i=>i.state==='active'&&(i.scope===ALL||i.scope===scope)).map(({scope,topic,text})=>({scope,topic,text}))
+  };
+  function book(s,scope){
+    const rules=manual(s,scope);
+    check(rules.length,'没有可导出的有效规则');
+    return {format:BOOK,scope,rules}
+  }
+  function unpack(b){
+    check(b?.format===BOOK&&Array.isArray(b.rules)&&b.rules.length>0&&b.rules.length<=500,'请选择导出的手册文件（1–500 条），备份文件不能当手册导入');
+    const scope=str(b.scope,24);
+    return b.rules.map(x=>{
+      check(x && (x.scope===ALL||x.scope===scope),'手册混有其他岗位');
+      return field({scope:x.scope,topic:x.topic,text:x.text,source:'导入手册 · '+scope})
+    })
+  }
+  function topicOf(t){
+    const tags=[
+      ['交付频率',/隔天|每两天|每天|每周|每月|每隔|工作日|每日|周[一二三四五六日末]/],
+      ['金额单位',/金额|人民币|美元|币种/],['摘要长度',/字以内|字左右|不超过.{0,5}字/],
+      ['引用来源',/出处|原文|来源|链接/],['交付格式',/表格|格式|Excel|PDF|Markdown/i],
+      ['语言偏好',/中文|英文|英语|日语/],['汇报顺序',/先说|先给|结论|开头/]
+    ];
+    return tags.find(([,re])=>re.test(t))?.[0]||t.replace(/^(以后|以后都|请|记住|今后|默认|一律|统一|每次|改成|改为|[\s，：、])+/,'').slice(0,15).trim()||'工作要求'
+  }
+  function extract(raw,scope){
+    check(typeof raw==='string' && raw.length<=24000,'单次请选取 24000 字以内的片段');
+    let skip=false,rows=[];
+    for(let line of raw.split(/\r?\n/)){
+      line=line.trim();
+      if(/^(助手|助理|AI|Codex|assistant|system|工具|系统)\s*[:：]/i.test(line))skip=true;
+      if(/^(用户|我|user)\s*[:：]/i.test(line)){skip=false;line=line.replace(/^[^:：]+[:：]/,'').trim()}
+      if(skip)continue;
+      for(let part of line.split(/(?:[。！？!?；;]+|[，,](?=今天|明天|临时|这次|以后|今后|本次))/)){
+        const t=part.trim();
+        if(!t||/这次|这回|本次|今天|明天|临时|仅限|试试|暂时|是否|要不要|能不能|可不可以|[吗呢]$/.test(t))continue;
+        if(!/以后|今后|下次|每次|必须|一律|记住|统一|始终|务必|默认|改成|改为|不要再|长期|每[日天周月]|隔天|一直/.test(t))continue;
+        rows.push(field({scope,topic:topicOf(t),text:t.replace(/^(?:以后|今后|请记住|记住)[，：\s]*/,'')||t,source:t}))
+      }
+    }
+    check(rows.length,'没发现明确的长期要求。试试「以后报价都用人民币」，或直接手动写一条。');
+    return rows
+  }
+  function change(old,a,now=new Date().toISOString()){
+    const s=structuredClone(old);
+    check(a.rev===s.rev,'记忆库已变化，请刷新后重试');
+    let added=0,skipped=0;
+    const role=r=>{if(r!==ALL&&!s.roles.includes(r))s.roles.push(r)};
+    switch(a.op){
+      case 'role':{
+        const r=str(a.name,24);
+        check(r!==ALL&&!s.roles.includes(r),'岗位已存在');role(r); break
+      }
+      case 'draft':case 'import':case 'extract':{
+        const rows=a.op==='draft'?a.rows:a.op==='import'?unpack(a.book):extract(a.raw,a.scope);
+        check(Array.isArray(rows)&&rows.length>0&&rows.length<=500,'请一次提交 1–500 条规则');
+        for(const row of rows){
+          const x=field(row);
+          if(s.items.some(i=>i.state!=='archived'&&i.scope===x.scope&&i.topic===x.topic&&i.text===x.text)){skipped++;continue}
+          role(x.scope);
+          s.items.unshift({...x,id:++s.seq,state:'pending',at:now});added++
+        }
+        if(!added)return {s,added,skipped};
+        break
+      }
+      case 'revise':{
+        const item=s.items.find(i=>i.id===a.id&&i.state==='pending');
+        check(item,'只能修改待确认的草稿');
+        const x=field({scope:a.scope,topic:a.topic,text:a.text,source:item.source});
+        role(x.scope);Object.assign(item,x);break
+      }
+      case 'archive':case 'approve':{
+        const item=s.items.find(i=>i.id===a.id);
+        check(item&&item.state!=='archived','记录已变化');
+        if(a.op==='archive'){item.state='archived';break}
+        check(item.state==='pending','请先生成草稿');
+        const x=field({...item,topic:a.topic??item.topic,text:a.text??item.text,scope:a.scope??item.scope});
+        const clash=conflicts(s,x);
+        check(clash.every(i=>i.scope===x.scope),'公共与岗位规则重叠，请先核对适用范围，必要时单独停用旧规则');
+        check(!clash.length||clash[0].id===a.replace,'先核对新旧规则，再确认替换');
+        if(clash.length)clash[0].state='archived';
+        role(x.scope);Object.assign(item,x,{state:'active',at:now});break
+      }
+      default:throw Error('未知操作')
+    }
+    s.rev++;return {s:validate(s),added,skipped}
+  }
+  return {ALL,fresh,validate,conflicts,manual,book,unpack,extract,change,check,field,topicOf}
+})();
+if(typeof module!=='undefined')module.exports=AMM;
+</script>
+<script>'use strict';
+(()=>{
+const $=s=>document.querySelector(s),pop=$('#popup'),R=AMM,ALL=R.ALL;
+const isDemo=window.AMM_PREVIEW===true;
+const key=location.hash.slice(1);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const btn=(a,t,c='',v='')=>'<button type="button" class="'+c+'" data-a="'+a+'" data-v="'+esc(v)+'">'+t+'</button>';
+const tag=(v,c='tag')=>'<span class="'+c+'">'+esc(v)+'</span>';
+const dt=v=>new Date(v).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+const status={pending:'待确认',active:'已生效',archived:'已归档'};
+let page=3,filter='pending',role='',q='',selected=0,bookRole=ALL,view,cache,history,clock,busy=false;
+function startDemo(){
+  cache=R.fresh();history=[];
+  const t=Date.now();
+  function step(a,mins){
+    const at=new Date(t-mins*60000).toISOString();
+    cache=R.change(cache,{...a,rev:cache.rev},at).s;
+    history.unshift({s:structuredClone(cache),at,name:'demo'+cache.rev,rev:cache.rev})
+  }
+  const row=(scope,topic,text,source)=>({scope,topic,text,source});
+  const initial=[
+    row(ALL,'汇报顺序','先给出结论，再补充关键数据。','以后做汇报，开头先告诉我结论，再讲数据。'),
+    row('运营','交付频率','每天上午发送一份店铺销售简报。','销售简报以后每天上午发我一份。'),
+    row('采购','金额单位','报价以人民币列出，单独标明运费。','以后报价都用人民币，运费分开写。'),
+    row('运营','对比周期','计算周增长时，对比上周相同的日期。','记住，每周都要和上周同一天比。')
+  ];
+  step({op:'draft',rows:initial},2900);
+  initial.forEach((x,i)=>step({op:'approve',id:i+1},2800-i*300));
+  step({op:'draft',rows:[row(ALL,'引用来源','引用外部数据时，附上来源链接。','以后用外部数据都要附链接。')]},180);
+  step({op:'draft',rows:[row('采购','报价有效期','在供应商报价旁标明有效期。','今后帮我比价，把每家的报价有效期也写上。')]},90);
+  step({op:'draft',rows:[row('运营','交付频率','每周一上午发送一次店铺销售简报。','以后店铺的销售简报改成每周一上午发，平时就不用每天发了。')]},12)
+}
+function demo(a){
+  if(a.op==='book')return R.book(cache,a.scope);
+  if(a.op==='preview')return {s:history.find(i=>i.name===a.name).s,confirm:'demo'};
+  let result={};
+  if(a.op!=='info'){
+    if(a.op==='restore')cache={...structuredClone(history.find(i=>i.name===a.name).s),rev:cache.rev+1,seq:cache.seq};
+    else if(a.op!=='snapshot'){result=R.change(cache,a);cache=result.s}
+    if(a.op==='snapshot'||cache.rev!==history[0].rev)history.unshift({s:structuredClone(cache),at:new Date().toISOString(),name:'demo'+history.length+'x',rev:cache.rev})
+  }
+  return {...result,s:cache,list:history.map(({s,...entry})=>entry),location:'仅在本页临时保存，刷新即可重置'}
+}
+async function api(action){
+  const a={rev:view?.s.rev,...action};
+  if(isDemo)return demo(a);
+  const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-AMM':key},body:JSON.stringify(a)});
+  const x=await r.json();if(!r.ok)throw Error(x.error);return x
+}
+function toast(msg){
+  clearTimeout(clock);$('#toast').textContent=msg;$('#toast').hidden=false;
+  clock=setTimeout(()=>$('#toast').hidden=true,4300)
+}
+function dialog(title,body,buttons=''){
+  pop.innerHTML='<div class="row"><h2>'+esc(title)+'</h2>'+btn('close','关闭','plain')+'</div>'+body+'<div class="error" role="alert"></div>'+(buttons?'<div class="actions bottom">'+buttons+'</div>':'');
+  if(!pop.open)pop.showModal()
+}
+function art(){
+  const dots=Array.from({length:43},(_,i)=>'<circle cx="'+(i*79%550)+'" cy="'+(i*i*31%209)+'" r="'+(i%6===0?1.6:.85)+'" fill="#ddff88" opacity="'+(i%4*.17+.1)+'"/>').join('');
+  const layer=(y,i)=>'<g transform="translate(0,'+y+')"><path d="M214 77v9q0 5 7 8l107 45q11 4 22 0l107-45q7-3 7-8v-9" fill="url(#edge)" stroke="#94cd57" stroke-width=".8"/><use href="#slab" fill="url(#face)" stroke="'+(i===2?'#e0ffa4':'#a0dc72')+'" stroke-width="1.4"/><use href="#slab" transform="translate(47,11) scale(.86)" fill="none" stroke="#aee272" stroke-width=".6" opacity=".68"/><path d="M237 94l27 12m7 3 10 4" stroke="#dfff84" stroke-width="2.3" stroke-linecap="round"/></g>';
+  return '<svg class="art" viewBox="0 0 560 210" aria-hidden="true"><defs><pattern id="grid" patternUnits="userSpaceOnUse" width="72" height="30"><path fill="none" stroke="#86be96" stroke-width=".55" opacity=".25" d="M0 15 36 0l36 15-36 15z"/></pattern><radialGradient id="a"><stop stop-color="#b1f63f" stop-opacity=".38"/><stop offset="1" stop-color="#88cc69" stop-opacity="0"/></radialGradient><linearGradient id="face" x2="1" y2=".5"><stop stop-color="#88bd77" stop-opacity=".9"/><stop offset=".6" stop-color="#244943" stop-opacity=".9"/><stop offset="1" stop-color="#78a84e" stop-opacity=".8"/></linearGradient><linearGradient id="edge"><stop stop-color="#739856"/><stop offset=".48" stop-color="#112820"/><stop offset=".52" stop-color="#66893f"/><stop offset="1" stop-color="#0f2928"/></linearGradient><path id="slab" d="M221 71l107-44q11-4 22 0l107 44q15 6 0 12l-107 45q-11 4-22 0L221 83q-15-6 0-12Z"/></defs><path fill="url(#grid)" d="M50 0h510v210H50z"/><ellipse fill="url(#a)" cx="332" cy="118" rx="223" ry="108"/><path stroke="#b6e770" opacity=".6" fill="none" d="m86 139 79-33 133 55m245-22-73-30-94 40m-245 32 121-50M468 63l74-31"/><g fill="#cbff65"><circle cx="86" cy="139" r="3"/><circle cx="543" cy="139" r="3"/><circle cx="131" cy="181" r="3"/></g>'+dots+layer(57,0)+layer(25,1)+layer(-7,2)+'<path fill="#dcff7e" d="m311 69 28-12 28 12-28 12zm0 7 28 12 28-12v4l-28 12-28-12z"/></svg>'
+}
+function scoped(value,any=false){
+  return (any?'<option value="">全部岗位</option>':'')+[ALL,...view.s.roles].map(r=>'<option value="'+esc(r)+'" '+(r===value?'selected':'')+'>'+esc(r===ALL?'公共规则':r)+'</option>').join('')
+}
+const empty=(title,p,b='')=>'<div class="empty"><h3>'+esc(title)+'</h3><p>'+esc(p)+'</p>'+b+'</div>';
+let decision=null, unsavedText='', unsavedScope='';
+function home(warning){
+  const s=view.s, waiting=s.items.filter(i=>i.state==='pending');
+  const x=waiting.find(i=>i.id===selected)||waiting[0];
+  selected=x?.id||0;
+  const all=s.items.filter(i=>i.state==='active');
+  const label=r=>r===ALL?'所有岗位':'只给「'+esc(r)+'」用';
+  const line=(head,body,cl='')=>'<div class="remember '+cl+'"><small>'+head+'</small><div>'+esc(body)+'</div></div>';
+  const ask=(title,detail,body)=>'<section class="focus"><div class="intro">'+art()+'<h1>'+title+'</h1><p>'+detail+'</p></div><div class="question">'+body+'</div></section>';
+  const openList=btn('list','查看全部记录 →','plain');
+  const secondary='<div class="row extras"><small>想查之前说过的话，或改一条已经记住的要求？</small>'+openList+'</div>';
+  let content;
+  if(decision){
+    const {scope,topic,kept}=decision;
+    const now=R.manual(s,scope).find(i=>i.topic===topic);
+    const text=now?line('下次让 Codex 读手册时，它能看到',now.text,'yes'):'<p>这条要求没有写进手册。想再看看，可以在「全部记录」里找到。</p>';
+    const command='请用 $agent-memory-manager 读取「'+scope+'」手册，再按里面的要求工作。';
+    const detail=now?'<div class="nextUse"><h3>换个新对话，怎么让它接着用？</h3><p>在装好记忆管家的 Codex 里，发这句话就行。</p><div class="prompt"><span id="example">'+esc(command)+'</span>'+btn('copy','复制指令')+'</div></div>':'';
+    content=ask(kept?(now?'已保留原来的要求':'这条不记了'):'已记进「'+esc(scope)+'」手册',
+      isDemo?'这是一次模拟，没改你的 Codex，也没设置定时任务。':'这里只保存工作要求，不会替你开通或修改定时任务。',
+      text+detail+'<div class="row finish">'+btn('seeRole','查看这本手册',waiting.length?'':'primary',scope)+(waiting.length?btn('next','看下一条（还剩 '+waiting.length+' 条） →','primary'):btn('next','完成','plain'))+'</div>')
+  }else if(x){
+    const old=R.conflicts(s,x),mixed=old.some(i=>i.scope!==x.scope);
+    const sample=isDemo&&x.id===7&&x.scope==='运营'&&x.topic==='交付频率'&&x.text==='每周一上午发送一次店铺销售简报。'&&old.length===1&&old[0].id===2;
+    const headline=sample?'销售简报，以后多久发一次？':mixed?'这两条要求会互相影响':old.length?'「'+esc(x.topic)+'」要改吗？':'这条要求，以后都要记住吗？';
+    const desc=sample?'这是一个例子。选「改成每周一发」，看看手册里会留下哪句话。':old.length?'选好后，以后只有你选的那条会出现在手册里。':'点「记住这条」才会保存到手册。只用这一次的要求，选「不记这条」。';
+    const source='<div class="words"><div class="row"><small>'+(x.source.startsWith('导入手册')?'这条来自':isDemo&&x.id<=7?'假设你对 Codex 说':'当时的原话')+'</small>'+tag(labelText(x.scope))+'</div><p>'+esc(x.source)+'</p></div>';
+    const prior=old.map(i=>line('以前的要求'+(mixed?' · '+esc(i.scope):''),i.text)).join('');
+    const compare='<div class="compare '+(old.length?'pair':'')+'">'+prior+line(old.length?'这次的新要求':'准备记住的内容',x.text,'yes')+'</div>';
+    const explain=mixed?'<p class="error">有一条适用于所有岗位。请修改这条的名称或适用范围，避免覆盖其他岗位的要求。</p>':'';
+    const choose=old.length===1&&!mixed?'<div class="twoways">'+btn('leave',sample?'还是每天发':'按原来的做')+btn('take',sample?'改成每周一发':'用新要求','primary')+'</div>':'<div class="actions choose">'+(mixed?btn('edit','修改这条要求','primary'):btn('take',sample?'改成每周一发':old.length?'用新要求':'记住这条','primary'))+btn('leave',sample?'还是每天发':old.length?'按原来的做':'不记这条')+(!mixed?btn('edit','修改','plain') :'')+'</div>';
+    content=ask(headline,desc,source+compare+explain+choose+'<div class="row guideFoot"><small>'+(sample?'这里只记住要求，不会真的发简报。':label(x.scope)+' · 确认后才会写进手册')+'</small><div class="actions">'+(old.length===1&&!mixed?btn('edit','修改','plain'):'')+(waiting.length>1?btn('later','先看别的（另有 '+(waiting.length-1)+' 条）','plain'):'')+'</div></div>')
+  }else if(!all.length){
+    content=ask('你想让 AI 记住什么？','把常说的要求存下来，换个对话也能接着用。',
+      '<label class="first">写一句你平时会对 AI 说的话<textarea id="one" maxlength="360" placeholder="比如，以后做汇报，先说结论，再摆数据。"></textarea></label><label>给谁用？<select id="oneScope">'+scoped(ALL).replace('公共规则','所有岗位')+'</select></label><div class="row finish">'+btn('first','下一步，看看会记住什么 →','primary')+btn('role','＋ 新建岗位','plain')+'</div>')
+  }else{
+    content=ask('已记住 '+all.length+' 条工作要求','目前没有需要你确认的内容。',
+      '<h3>想让 Codex 在新对话里用上这些要求？</h3><p class="hint">选一个岗位，查看它能读到的内容，复制手册下方的指令发给 Codex。</p><div class="actions finish">'+[ALL,...s.roles].map(r=>btn('seeRole',esc(r===ALL?'公共要求':r+'手册'),'',r)).join('')+'</div>')
+  }
+  return '<div class="simple">'+warning+content+secondary+'</div>'
+}
+function labelText(scope){return scope===ALL?'所有岗位':'仅限'+scope+'岗位'}
+async function decide(x,keep){
+  const queue=view.s.items.filter(i=>i.state==='pending');
+  const upcoming=queue[(queue.findIndex(i=>i.id===x.id)+1)%queue.length];
+  const next=await api(keep?{op:'archive',id:x.id}:{op:'approve',id:x.id,replace:R.conflicts(view.s,x)[0]?.id});
+  view=next;decision={scope:x.scope,topic:x.topic,kept:keep};bookRole=x.scope;selected=upcoming.id;draw()
+}
+const modules=[
+  [4,'提炼记忆','贴几句你说过的话，找出长期要求。'],
+  [3,'确认与纠错','确认哪些要求要记住，改过的听哪条。'],
+  [1,'岗位手册','选一个岗位，看它能读到哪些要求。'],
+  [2,'备份与恢复','改错了，选一个以前的版本恢复。'],
+  [5,'记忆迁移','换电脑或账号，把工作要求带过去。']
+];
+function menu(active){
+  return modules.map(([id,title,note],n)=>'<button type="button" data-a="nav" data-v="'+id+'" aria-label="'+title+'" aria-describedby="note'+id+'"'+(active===id?' class="selected" aria-current="page"':'')+'><strong><i>0'+(n+1)+'</i>'+title+'</strong><small id="note'+id+'">'+note+'</small></button>').join('')
+}
+function collect(){
+  return '<section class="panel intake"><div class="row"><h2>从你说过的话里整理要求</h2>'+btn('sample','填入示例')+'</div><p class="hint">贴几句你对 AI 说过的话。这里会按关键词挑出长期要求，等你确认后才记住。</p><label>你说过的话<textarea id="raw" maxlength="24000" placeholder="比如，以后帮我写报告，开头先说结论。今天这份先不用写。">'+esc(unsavedText)+'</textarea></label><small>只贴自己的话，去掉密码和私人信息。</small>'+formScope(unsavedScope||bookRole).replace('id="scope"','id="intakeScope"')+'<div class="actions finish">'+btn('extract','提炼成草稿','primary')+btn('manual','手动添加')+'</div><p class="hint">草稿就是还没确认的要求。下一页可以改，也可以不记。</p></section><section class="panel group intake"><h3>对话太长，不想自己复制？</h3><p class="hint">安装后，在原来的 Codex 对话里发一条指令，让它结合上下文整理。</p>'+btn('guide','怎么让 Codex 帮我整理？')+'</section>'
+}
+function transfer(){
+  return '<div class="cards transport"><section class="panel"><small class="lime">第一步 · 原电脑</small><h2>把手册存成文件</h2><p>先选岗位，再点「导出手册」。把下载的文件带到新电脑。</p><label>要带走哪本手册？<select id="exportRole">'+scoped(bookRole)+'</select></label><p class="hint">'+(bookRole===ALL?'只导出所有岗位共用的要求。':'包含这个岗位的专用要求和公共要求。')+'共 '+R.manual(view.s,bookRole).length+' 条。</p>'+(R.manual(view.s,bookRole).length?btn('save','导出手册 ↓','primary'):btn('nav','先去确认要求','',3))+'</section><section class="panel"><small class="lime">第二步 · 新电脑或新账号</small><h2>把文件里的要求加进来</h2><p>装好记忆管家，点「导入手册」，选择刚才下载的 JSON 文件。</p><p class="hint">先预览，再逐条确认。没确认的内容不会写入手册。</p>'+btn('load','导入手册')+'</section></div><p class="hint">这里只搬走已确认的工作要求。聊天原文、项目文件、账号登录和定时任务都不会跟着搬走。</p>'
+}
+function draw(){
+  const {s,list,warning,mirror,mirrorOK}=view;
+  if(!s.roles.includes(bookRole))bookRole=ALL;
+  if(!s.roles.includes(role)&&role!==ALL)role='';
+  $('#nav').innerHTML=menu(page===0?3:page);
+  $('#mode').innerHTML=isDemo?tag('体验版')+btn('reset','重置示例','plain'):tag('本机运行','dot')+btn('refresh','刷新','plain');
+  $('#info').innerHTML=isDemo?'示例数据 · 不连接本机记忆库':('版本 '+s.rev+'  ·  '+(list[0]?.rev===s.rev?'已保存本地版本':'暂无当前版本备份'));
+  if(page===3){
+    $('#app').innerHTML=home(warning||mirror&&!mirrorOK?'<p class="error">'+esc(warning||'外部备份未确认，请检查目录。')+'</p>':'');return
+  }
+  if(page===4||page===5){
+    $('#app').innerHTML=(warning||mirror&&!mirrorOK?'<p class="error">'+esc(warning||'外部备份未确认，请检查目录。')+'</p>':'')+(page===4?collect():transfer());return
+  }
+  const title=['全部记录','各岗位记住了什么？','备份与恢复'][page];
+  const desc=['搜一句原话，看看它后来有没有被采用。','手册就是给 AI 的工作要求清单。每本都包含公共要求和这个岗位自己的要求。','每次改动都会自动存一份。想额外留一份当前记录，点「立即备份」。'][page];
+  const call=[btn('new','＋ 从原话里添加','primary')+btn('manual','手动添加'),btn('role','＋  新建岗位','primary')+btn('load','导入手册'),btn('snapshot','立即备份','primary')][page];
+  $('#app').innerHTML='<section class="hero">'+art()+'<h1>'+esc(title)+'</h1><p>'+desc+'</p><div class="actions">'+call+'</div></section>'+
+  (warning||mirror&&!mirrorOK?'<p class="error">'+esc(warning||'外部备份未确认，请检查目录。')+'</p>':'')+
+  (page===0?'<div class="row"><div class="filters">'+Object.entries(status).map(([k,t])=>btn('filter',t+'<b>'+s.items.filter(i=>i.state===k).length+'</b><small>'+({pending:'还没写进手册',active:'现在用的要求',archived:'留着查，不再用'})[k]+'</small>',k===filter?'selected':'',k)).join('')+'</div><div class="search"><input id="q" aria-label="搜索" placeholder="搜索原话或规则" value="'+esc(q)+'"><select id="role" aria-label="筛选岗位">'+scoped(role,true)+'</select></div></div><div id="list"></div>':page===1?books():vault());
+  if(page===0)entries()
+}
+function entries(){
+  const found=view.s.items.filter(i=>i.state===filter&&(!role||i.scope===role)&&[i.topic,i.source,i.scope,i.text].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
+  const x=found.find(i=>i.id===selected)||found[0];
+  if(!x){
+    $('#list').innerHTML='<div class="panel group">'+(q||role?empty('没有符合条件的记忆','试试换个关键词或岗位。',btn('clear','清空筛选')):filter==='pending'?empty('暂时没有待确认的规则','粘贴用户原话，或者在 Codex 里请记忆管家整理本次对话。',btn('new','试着提炼一条','primary')):empty('暂无记录','确认或归档后，记忆会在这里出现。'))+'</div>';return
+  }
+  const pos=$('.pane')?.scrollTop||0;
+  selected=x.id;
+  const clash=i=>filter==='pending'?R.conflicts(view.s,i):[],before=clash(x);
+  const mismatch=before.some(i=>i.scope!==x.scope);
+  const left=found.map(i=>btn('select','<div class="row"><strong>'+esc(i.topic)+'</strong>'+(clash(i).length?tag('新旧对照','warn'):'')+'</div><div class="summary">'+esc(i.text)+'</div><div class="row"><small>'+esc(i.scope)+'</small><small>'+dt(i.at)+'</small></div>','item '+(i===x?'picked':''),i.id)).join('');
+  const btns=filter==='pending'?btn('edit','修改草稿')+btn('archive',before.length?'保留旧规则':'忽略','plain')+(mismatch?'':btn('approve',before.length?'确认替换':'确认写入','primary')):filter==='active'?btn('edit','提出修改')+btn('archive','停用规则','plain'):btn('edit','重新起草');
+  $('#list').innerHTML='<div class="split"><div class="pane">'+left+'</div><article class="panel"><div class="row"><h2>'+esc(x.topic)+'</h2>'+tag(x.scope===ALL?'公共 · 全部岗位':x.scope+' · 专用')+'</div><div class="group"><div class="caption">'+(x.source.startsWith('导入手册')?'来源':'原始记录')+'　·　'+dt(x.at)+'</div><div class="quote">'+esc(x.source)+'</div></div>'+
+    before.map(i=>'<div class="group rule old"><div class="caption">当前规则　·　'+esc(i.scope)+'</div>'+esc(i.text)+'</div>').join('')+
+    '<div class="group rule"><div class="caption">'+(filter==='pending'?'建议写入':status[filter])+'</div>'+esc(x.text)+'</div>'+
+    (mismatch?'<p class="error">公共规则与专用规则重叠，请修改草稿主题或适用范围，不会自动覆盖。</p>':'')+
+    '<div class="row bottom"><small>'+(filter==='pending'?'确认前不会生效':status[filter])+'</small><div class="actions">'+btns+'</div></div></article></div>';
+  $('.pane').scrollTop=pos
+}
+function books(){
+  const rules=R.manual(view.s,bookRole);
+  return '<div class="split"><div class="pane"><div class="roleHint">岗位就是 AI 分工，例如运营、采购。点下面的名字换一本手册。</div>'+[ALL,...view.s.roles].map(r=>btn('book','<div class="row"><strong>'+esc(r===ALL?'公共规则':r)+'</strong><small>'+R.manual(view.s,r).length+' 条</small></div>','item '+(bookRole===r?'picked':''),r)).join('')+'</div>'+
+    '<section class="panel"><div class="row"><h2>'+esc(bookRole)+'手册</h2>'+(rules.length?btn('save','导出手册 ↓'):'')+'</div><p class="hint">'+(bookRole===ALL?'这里的要求会出现在每个岗位的手册里。':'标有「公共」的要求大家共用，其他要求只给这个岗位。')+(rules.length?'导出后会得到一份可带走的文件。':'')+'</p><div class="book">'+
+    (rules.length?rules.map(i=>'<div class="listrow"><div class="row"><h3>'+esc(i.topic)+'</h3>'+tag(i.scope)+'</div><p>'+esc(i.text)+'</p></div>').join(''):empty('这本手册还是空的','确认草稿后才能在这里查看。',btn('new','提炼记忆')))+'</div><div class="bottom"><div class="caption">开新对话时，复制下面这句话发给 Codex，让它先看这本手册</div><code>请用 $agent-memory-manager 读取「'+esc(bookRole)+'」手册，按其中的有效规则开始本次工作。</code></div></section></div>'
+}
+function vault(){
+  const {list,location,mirror,mirrorOK,s}=view;
+  return '<div class="cards"><section class="panel"><h3>自动保存　'+tag(isDemo?'本次体验':mirror&&mirrorOK?'副本已验证':'本机版本')+'</h3><p>每个版本都保留了当时的要求、草稿和修改记录。</p><small>'+esc(location)+'</small><br><small>'+esc(isDemo?'演示不会写入磁盘。':mirror?'额外副本 · '+mirror:'未配置第二份备份。同盘版本无法防止整块硬盘损坏。')+'</small></section>'+
+    '<section class="panel"><h3>硬盘坏了，记忆还在吗？</h3><p>如果只存在同一块硬盘上，硬盘坏了，备份也可能丢失。</p><small>请另选一块物理硬盘存副本。两个盘符可能仍在同一块硬盘上。</small><div class="group">'+btn('help','如何备份到另一块硬盘？')+'</div></section></div>'+
+    '<section class="panel"><div class="row"><h2>历史版本</h2><small>共 '+list.length+' 份　·　当前 v'+s.rev+'</small></div><p class="hint">按时间选一份，点「查看版本」先看差别。确认恢复后，所有岗位的记忆都会回到当时，电脑里的其他文件不受影响。</p><div class="book">'+(list.length?list.map(x=>'<div class="row listrow"><h3>v'+x.rev+'　<small>'+new Date(x.at).toLocaleString('zh-CN',{hour12:false})+'</small></h3>'+btn('preview','查看版本','',x.name)+'</div>').join(''):empty('暂无历史版本','每次修改都会自动保存。'))+'</div></section>'
+}
+function formScope(scope){
+  return '<label>这条要求给谁用？<select id="scope">'+scoped(scope)+'</select></label><small>选「公共规则」，所有岗位都能用。只给一个岗位用，就选它的名字。没有这个岗位？去「岗位手册」新建。</small>'
+}
+const current=()=>view.s.items.find(i=>i.id===selected);
+function edit(x){
+  dialog(x?'调整工作要求':'添加一条记忆',formScope(x?.scope||role||bookRole)+'<label>给要求起个名字 · 同名时会对照新旧内容<input id="topic" placeholder="例如：交付频率" maxlength="32" value="'+esc(x?.topic)+'"></label><label>规则内容<textarea maxlength="360" id="rule" placeholder="例如：每周一给我一份简报。">'+esc(x?.text)+'</textarea></label>',btn(x?'update':'add','保存为草稿','primary'))
+}
+function pending(){page=3;decision=null;filter='pending';selected=0;role='';q=''}
+async function mutate(a,msg,reset=false){
+  view=await api(a);
+  if(reset)pending();
+  if(pop.open)pop.close();
+  draw();toast(view.warning||(view.added!=null&&['import','draft','extract'].includes(a.op)?'新增 '+view.added+' 条待确认，跳过 '+view.skipped+' 条重复项':msg))
+}
+let restore,imported;
+function showImport(b){
+  const rows=R.unpack(b);imported=b;
+  dialog('导入前核对','<p class="hint">共 '+rows.length+' 条，将先存为草稿。请检查是否有授权、执行命令等不合适的内容。</p><div class="book">'+rows.map(i=>'<div class="listrow">'+tag(i.scope)+'　'+esc(i.topic)+'<p>'+esc(i.text)+'</p></div>').join('')+'</div>',btn('doImport','导入为草稿','primary'))
+}
+async function handle(a,v){
+  const x=current();
+  switch(a){
+    case 'close':pop.close();return;
+    case 'list':page=0;filter=view.s.items.some(i=>i.state==='active')?'active':view.s.items.some(i=>i.state==='pending')?'pending':'archived';q='';role='';selected=0;decision=null;break;
+    case 'first':{
+      const text=$('#one').value.trim();R.check(text,'请先写一句希望 AI 记住的要求');
+      return mutate({op:'draft',rows:[{scope:$('#oneScope').value,text,topic:R.topicOf(text)}]},'',true)
+    }
+    case 'later':{
+      const rows=view.s.items.filter(i=>i.state==='pending');
+      selected=rows[(rows.findIndex(i=>i.id===selected)+1)%rows.length].id;break
+    }
+    case 'seeRole':bookRole=v;page=1;decision=null;break;
+    case 'leave':return decide(x,true);
+    case 'take':return decide(x,false);
+    case 'next':decision=null;break;
+    case 'refresh':decision=null;view=await api({op:'info'});break;
+    case 'reset':unsavedText='';unsavedScope='';startDemo();pending();bookRole=ALL;view=await api({op:'info'});break;
+    case 'nav':
+      if(page===4&&$('#raw')){unsavedText=$('#raw').value;unsavedScope=$('#intakeScope').value}
+      decision=null;page=Number(v);selected=0;$('#toast').hidden=true;break;
+    case 'filter':filter=v;selected=0;break;
+    case 'clear':q='';role='';break;
+    case 'select':selected=+v;entries();return;
+    case 'guide':return dialog('让 Codex 整理当前对话','<p class="hint">'+(isDemo?'此页只供试用。安装 Skill 后，':'')+'在需要整理的那条 Codex 对话里发送下面这句话，把「运营」换成自己的岗位。</p><p class="rule group" id="guideExample">请用 $agent-memory-manager 整理本次对话，把我明确提出的长期要求存成「运营」岗位的草稿，跳过临时安排和隐私信息。</p><p class="hint">整理完成后，在本机管理台点「刷新」，核对原话和规则，再确认写入。下次工作时请它读取对应岗位的手册。</p>',btn('copy','复制指令','primary'));
+    case 'copy':{
+      const node=pop.open?$('#popup #guideExample'):$('#app #example');try{await navigator.clipboard.writeText(node.textContent);if(pop.open)pop.close();toast('指令已复制')}catch{const range=document.createRange();range.selectNodeContents(node);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);if(pop.open)$('#popup .error').textContent='已选中文字，请按 Ctrl+C 复制。';else toast('已选中文字，请按 Ctrl+C 复制。')}return
+    }
+    case 'book':bookRole=v;break;
+    case 'new':return dialog('从原话提炼记忆','<p class="hint">贴几句你说过的话，不要填密码。先找出长期要求，你确认后才记进手册。</p>'+formScope(page===1?bookRole:role||ALL)+'<label>用户原话<textarea id="raw" maxlength="24000" placeholder="以后报价都用人民币。今天先不用发报告。"></textarea></label>'+btn('sample','填入示例','plain'),btn('extract','提炼成草稿','primary'));
+    case 'sample':$('#raw').value='以后给我的摘要控制在 100 字以内。今天不用交。';return;
+    case 'extract':await mutate({op:'extract',scope:$('#intakeScope')?.value||$('#scope').value,raw:$('#raw').value},'',true);unsavedText='';unsavedScope='';return;
+    case 'manual':if(page===4){bookRole=$('#intakeScope').value;role=''}return edit();
+    case 'edit':return edit(x);
+    case 'add':case 'update':{
+      const r={scope:$('#scope').value,topic:$('#topic').value.trim(),text:$('#rule').value.trim()};
+      if(a==='update'&&x.state==='pending')return mutate({op:'revise',id:x.id,...r},'草稿已更新');
+      return mutate({op:'draft',rows:[r]},'',true)
+    }
+    case 'role':return dialog('新建岗位','<p class="hint">给一种工作单独建一本手册。比如给采购写的比价要求，就不会出现在运营的手册里。</p><label>岗位名称<input id="name" maxlength="24" placeholder="例如：运营"></label>',btn('addRole','创建岗位','primary'));
+    case 'addRole':{
+      const input=$('#one')?.value;const name=$('#name').value.trim();await mutate({op:'role',name},'已新建岗位');bookRole=name;if(page===3&&$('#oneScope')){$('#oneScope').value=name;$('#one').value=input||'';return}break
+    }
+    case 'archive':return dialog(x.state==='active'?'停用这条规则？':'归档这条草稿？','<p class="group">'+esc(x.text)+'</p><p class="hint">归档后不再进入工作手册，可以在已归档中找回。</p>',btn('doArchive','确认归档','primary'));
+    case 'doArchive':return mutate({op:'archive',id:x.id},'已归档');
+    case 'approve':return mutate({op:'approve',id:x.id,replace:R.conflicts(view.s,x)[0]?.id},'已写入手册');
+    case 'save':{
+      const b=await api({op:'book',scope:bookRole});
+      const url=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'}));
+      const link=document.createElement('a');link.href=url;link.download='AMM-'+bookRole.replace(/[^\p{L}\p{N}-]/gu,'_')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),3000);toast('已生成手册，只包含生效的规则');return
+    }
+    case 'load':return dialog('导入手册','<p class="hint">选取本工具导出的 JSON 手册，查看后再决定是否导入。只导入可信文件。</p><input type="file" id="file" accept=".json">',btn('parse','预览内容','primary'));
+    case 'parse':{
+      const f=$('#file').files[0];R.check(f&&f.size<=1400000,'请选取 1.4 MB 以内的手册');
+      return showImport(JSON.parse((await f.text()).replace(/^\uFEFF/,'')))
+    }
+    case 'doImport':return mutate({op:'import',book:imported},'',true);
+    case 'snapshot':return mutate({op:'snapshot'},isDemo?'已保存演示版本':'已创建本地版本');
+    case 'help':return dialog('防止硬盘损坏','<p class="group">先准备另一块物理硬盘上的文件夹，然后对安装了本技能的 Codex 说</p><p class="rule group">请用记忆管家，把额外备份设到我指定的文件夹，立即备份并确认可以回读。</p><p class="hint">提供你的实际目录。每次保存时会额外写一份，包含原话片段，需妥善保管。磁盘分区不同不一定是两块硬盘。</p>');
+    case 'preview':{
+      const data=await api({op:'preview',name:v});restore={op:'restore',name:v,confirm:data.confirm};
+      const next=data.s.items.filter(i=>i.state==='active'),now=view.s.items.filter(i=>i.state==='active');
+      const missing=(aa,bb)=>aa.filter(i=>!bb.some(j=>i.topic===j.topic&&i.scope===j.scope&&i.text===j.text));
+      const lines=(title,rows)=>rows.map(i=>'<div class="listrow">'+tag(title,title==='将停用'?'warn':'tag')+'　'+esc(i.scope)+' · '+esc(i.topic)+'<p>'+esc(i.text)+'</p></div>').join('');
+      dialog('恢复到 v'+data.s.rev+'？','<p class="hint">恢复整个记忆库，包括岗位、草稿和归档。当前版本会保留，不改变电脑上的项目文件或聊天记录。</p><div class="rule group">生效规则 '+now.length+' → '+next.length+'　·　全部记录 '+view.s.items.length+' → '+data.s.items.length+'</div><div class="book">'+(lines('将停用',missing(now,next))+lines('将恢复',missing(next,now))||'<p class="hint">生效规则没有变化。</p>')+'</div>',btn('doRestore','确认恢复整个版本','primary')+btn('close','取消'));return
+    }
+    case 'doRestore':return mutate(restore,'已恢复，并保存为新版本',true)
+  }
+  draw()
+}
+function error(e){
+  const msg=e instanceof SyntaxError?'文件格式错误，请核对手册。':e.message;
+  if(pop.open)$('#popup .error').textContent=msg;else toast(msg)
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b||busy)return;
+  busy=true;
+  try{await handle(b.dataset.a,b.dataset.v)}catch(e){error(e)}finally{busy=false}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;entries()}});
+document.addEventListener('change',e=>{if(e.target.id==='exportRole'){bookRole=e.target.value;draw()}else if(e.target.id==='role'){role=e.target.value;entries()}});
+if(isDemo)startDemo();
+api({op:'info'}).then(x=>{view=x;if(!x.s.items.length)page=4;draw()}).catch(e=>{$('#app').textContent='无法读取记忆库。'+e.message});
+})();
+</script>
+</body></html>

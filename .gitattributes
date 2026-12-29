@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.cmd -text
+agent-memory-manager/** -text
+*.png binary
